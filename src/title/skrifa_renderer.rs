@@ -10,7 +10,7 @@ use skrifa::{
     outline::{DrawSettings, HintingInstance, HintingOptions, OutlinePen},
     MetadataProvider, Tag,
 };
-use std::{fs::File, process::Command};
+use std::{fs::File, io::Read, process::Command};
 use tiny_skia::{Color, FillRule, Paint, Pixmap, Transform};
 
 const CANTARELL: &[u8] = include_bytes!("Cantarell-Regular.ttf");
@@ -18,7 +18,7 @@ const CANTARELL: &[u8] = include_bytes!("Cantarell-Regular.ttf");
 #[derive(Debug)]
 pub struct SkrifaTitleText {
     title: String,
-    font: Option<(memmap2::Mmap, FontPreference)>,
+    font: Option<(Vec<u8>, FontPreference)>,
     original_px_size: f32,
     px_size: f32,
     color: Color,
@@ -30,8 +30,8 @@ impl SkrifaTitleText {
         let font_pref = config::titlebar_font().unwrap_or_default();
         let font_pref_pt_size = font_pref.pt_size;
         let font = font_file_matching(&font_pref)
-            .and_then(|f| mmap(&f))
-            .map(|mmap| (mmap, font_pref));
+            .and_then(read_font)
+            .map(|data| (data, font_pref));
 
         // Convert point size to pixel size.
         // 1pt = 1/72in, 1px = 1/96in, so px = pt * (96/72)
@@ -161,10 +161,10 @@ impl SkrifaTitleText {
     }
 }
 
-/// Parse the memmapped system font or fallback to built-in Cantarell.
-fn parse_font<'a>(sys_font: &'a Option<(memmap2::Mmap, FontPreference)>) -> skrifa::FontRef<'a> {
+/// Parse the system font read by `read_font`, or fall back to the built-in Cantarell.
+fn parse_font<'a>(sys_font: &'a Option<(Vec<u8>, FontPreference)>) -> skrifa::FontRef<'a> {
     match sys_font {
-        Some((mmap, _font_pref)) => skrifa::FontRef::from_index(mmap, 0).unwrap_or_else(|_| {
+        Some((data, _font_pref)) => skrifa::FontRef::from_index(data, 0).unwrap_or_else(|_| {
             #[allow(clippy::unwrap_used)]
             skrifa::FontRef::from_index(CANTARELL, 0).unwrap()
         }),
@@ -190,9 +190,15 @@ fn font_file_matching(pref: &FontPreference) -> Option<File> {
         .and_then(|path| File::open(path.trim()).ok())
 }
 
-fn mmap(file: &File) -> Option<memmap2::Mmap> {
-    // Safety: System font files are not expected to be mutated during use
-    unsafe { memmap2::Mmap::map(file).ok() }
+/// Largest system font read; a larger one falls back to Cantarell.
+const MAX_FONT_BYTES: u64 = 64 << 20;
+
+/// Read the whole font into memory. Unlike a memory map, a font file that is replaced or
+/// truncated while the window is open (a font package update) cannot crash the program.
+fn read_font(file: File) -> Option<Vec<u8>> {
+    let mut data = Vec::new();
+    file.take(MAX_FONT_BYTES + 1).read_to_end(&mut data).ok()?;
+    (data.len() as u64 <= MAX_FONT_BYTES).then_some(data)
 }
 
 /// A pen that draws skrifa glyph outlines into a `tiny_skia::PathBuilder`.

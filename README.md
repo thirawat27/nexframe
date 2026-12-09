@@ -12,6 +12,8 @@ Changes from 0.10.1:
 - The title is drawn by the skrifa renderer of sctk-adwaita 0.12.0. The ab_glyph and
   crossfont renderers are gone, and with ab_glyph the unmaintained `ttf-parser`.
 - The feature that turns title text on is called `title`.
+- No `unsafe` code: the system font is read into memory instead of memory-mapped, so a
+  font package update while a window is open cannot crash the program.
 
 ## Licenses
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- The system font is read into memory (at most 64 MiB) instead of memory-mapped, so a
+  font file replaced or truncated while a window is open can no longer crash the program.
+  nexframe has no `unsafe` code now (`#![forbid(unsafe_code)]`), and memmap2 is gone.
+
 ## 0.1.0
 
 First release, forked from sctk-adwaita 0.10.1.

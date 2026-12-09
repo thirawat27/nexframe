@@ -1,5 +1,6 @@
 //! The window title bar nexframe draws on Wayland desktops that draw none.
 #![cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
+#![forbid(unsafe_code)]
 
 use std::error::Error;
 use std::mem;
