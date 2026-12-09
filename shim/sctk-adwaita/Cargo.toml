@@ -1,0 +1,26 @@
+# Forwarding shim: lets winit 0.30 (which asks for sctk-adwaita 0.10 by name) draw its Wayland
+# title bar with nexframe, through `[patch.crates-io]` straight from this git repository (see the
+# README). It is empty where Wayland does not exist. Not for publishing: the crates.io name
+# `sctk-adwaita` belongs to its own project.
+[package]
+name = "sctk-adwaita"
+version = "0.10.1"
+edition = "2021"
+rust-version = "1.87"
+license = "MIT"
+description = "Forwarding shim that re-exports nexframe under the sctk-adwaita name for [patch.crates-io]"
+repository = "https://github.com/thirawat27/nexframe"
+publish = false
+
+# Keep the shim out of any workspace it is copied into.
+[workspace]
+
+[target.'cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))'.dependencies]
+nexframe = { path = "../..", version = "0.1", default-features = false }
+
+[features]
+default = ["ab_glyph"]
+# winit's names for "draw the title text" (wayland-csd-adwaita and wayland-csd-adwaita-crossfont);
+# nexframe draws it with skrifa either way.
+ab_glyph = ["nexframe/title"]
+crossfont = ["nexframe/title"]

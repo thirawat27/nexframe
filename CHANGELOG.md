@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.2
+
+- One line in `[patch.crates-io]` puts nexframe under winit 0.30 (and egui/eframe, bevy):
+  the forwarding shim `shim/sctk-adwaita` is used straight from this git repository. It has
+  winit's feature names (`ab_glyph`, `crossfont`) and is empty on systems without Wayland.
+  CI checks this on a new winit program.
+
 ## 0.1.1
 
 - The system font is read into memory (at most 64 MiB) instead of memory-mapped, so a

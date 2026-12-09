@@ -24,6 +24,48 @@ jobs:
       - run: cargo test
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test --no-default-features
+      - name: Check the forwarding shim
+        run: cargo check --manifest-path shim/sctk-adwaita/Cargo.toml
+
+  patch:
+    # What the README tells users to do: patch sctk-adwaita under winit with the shim, then
+    # check that ttf-parser is gone and that it builds.
+    name: Patch winit with the shim
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: nexframe
+      - run: sudo apt-get update && sudo apt-get install -y libwayland-dev libxkbcommon-dev pkg-config
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - name: Make a program that uses winit
+        run: |
+          cargo new --quiet --bin user-app
+          cd user-app
+          cargo add --quiet winit@0.30
+          cat >> Cargo.toml <<'EOF'
+
+          [patch.crates-io]
+          sctk-adwaita = { path = "../nexframe/shim/sctk-adwaita" }
+          EOF
+      - name: The patch is used and ttf-parser is gone
+        working-directory: user-app
+        run: |
+          cargo tree -i nexframe --edges normal
+          if cargo tree -i ttf-parser >/dev/null 2>&1; then
+            echo "::error::ttf-parser is still in the dependency tree"; exit 1
+          fi
+      - name: Build it
+        working-directory: user-app
+        run: cargo check
+      - name: Build it with winit's crossfont title feature
+        working-directory: user-app
+        run: |
+          cargo add --quiet winit@0.30 --no-default-features --features rwh_06,x11,wayland,wayland-dlopen,wayland-csd-adwaita-crossfont
+          cargo check
+
   audit:
     runs-on: ubuntu-latest
     timeout-minutes: 10

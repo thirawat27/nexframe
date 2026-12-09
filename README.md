@@ -22,34 +22,43 @@ is Cantarell, under the SIL Open Font License 1.1, see [src/title/OFL.txt](src/t
 
 ## Using it
 
-winit asks for `sctk-adwaita` by name, so an application takes nexframe through a small
-forwarding crate and `[patch.crates-io]`:
+### Under winit 0.30 (and `egui`/`eframe`, `bevy`, anything built on it)
+
+You don't change your code. Add these lines to the `Cargo.toml` of your workspace root:
 
 ```toml
-# compat/sctk-adwaita/Cargo.toml
-[package]
-name = "sctk-adwaita"
-version = "0.10.1"
-edition = "2021"
-publish = false
-
-[dependencies]
-nexframe = { version = "0.1", default-features = false }
-
-[features]
-default = ["ab_glyph"]
-ab_glyph = ["nexframe/title"]
-```
-
-```rust
-// compat/sctk-adwaita/src/lib.rs
-pub use nexframe::*;
-```
-
-```toml
-# your workspace Cargo.toml
 [patch.crates-io]
-sctk-adwaita = { path = "compat/sctk-adwaita" }
+sctk-adwaita = { git = "https://github.com/thirawat27/nexframe", tag = "v0.1.2" }
 ```
+
+Cargo then builds a forwarding shim, [`shim/sctk-adwaita`](shim/sctk-adwaita), wherever winit
+asks for `sctk-adwaita` 0.10. The shim is called `sctk-adwaita`, has version 0.10.1 and winit's
+feature names (`ab_glyph`, `crossfont`; both draw the title with nexframe), and re-exports
+nexframe. It is empty on Windows, macOS and Android, so the same patch is safe in a
+cross-platform program. It is not published to crates.io, because the name belongs to
+sctk-adwaita.
+
+Check that `ttf-parser` is gone:
+
+```sh
+cargo tree -i ttf-parser    # error: package ID specification `ttf-parser` did not match any packages
+```
+
+If you can't fetch from git when you build (vendored or offline builds), copy
+`shim/sctk-adwaita` into your repository, change its `nexframe` dependency from `path` to
+`"0.1"`, and patch with `{ path = "third_party/sctk-adwaita" }` instead.
+
+CI runs these steps on a fresh program that uses winit, on every change.
+
+### Directly
+
+```toml
+[target.'cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))'.dependencies]
+nexframe = "0.1"
+```
+
+and use `nexframe::AdwaitaFrame` where you would use `sctk_adwaita::AdwaitaFrame`.
 
 nexframe builds on Linux and the BSDs; on Windows and macOS it is an empty crate.
+winit 0.31 uses sctk-adwaita 0.12, which no longer needs `ttf-parser`; there you don't need
+nexframe.

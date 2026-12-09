@@ -1,4 +1,12 @@
 //! The window title bar nexframe draws on Wayland desktops that draw none.
+//!
+//! Under winit 0.30, which asks for `sctk-adwaita` by name, add one line to the workspace
+//! `Cargo.toml` instead of depending on nexframe directly:
+//!
+//! ```toml
+//! [patch.crates-io]
+//! sctk-adwaita = { git = "https://github.com/thirawat27/nexframe", tag = "v0.1.2" }
+//! ```
 #![cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 #![forbid(unsafe_code)]
 
