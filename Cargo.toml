@@ -1,0 +1,25 @@
+# A community-maintained fork of sctk-adwaita 0.10.1; see README.md.
+[package]
+name = "nexframe"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Adwaita-like window frame for Smithay's client toolkit, drawing text with skrifa"
+repository = "https://github.com/thirawat27/nexframe"
+readme = "README.md"
+keywords = ["wayland", "window", "decorations", "sctk", "adwaita"]
+categories = ["gui", "rendering"]
+rust-version = "1.87"
+exclude = [".github"]
+
+# Wayland only: nothing is built on Windows or macOS.
+[target.'cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))'.dependencies]
+log = "0.4"
+memmap2 = { version = "0.9", optional = true }
+skrifa = { version = "0.50", optional = true }
+smithay-client-toolkit = { version = "0.19", default-features = false }
+tiny-skia = { version = "0.11", default-features = false, features = ["std", "simd"] }
+
+[features]
+default = ["title"]
+title = ["dep:skrifa", "dep:memmap2"]

@@ -1,0 +1,6 @@
+Cantarell-Regular.ttf: the Cantarell font by the Cantarell authors
+(https://gitlab.gnome.org/GNOME/cantarell-fonts), as shipped in sctk-adwaita.
+
+This font is licensed under the SIL Open Font License, Version 1.1 (below).
+
+
