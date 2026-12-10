@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.3 - unreleased
+## 0.1.3
 
 - Titles in Thai, Chinese, Japanese, Korean, Arabic, Hebrew and other scripts the title font
   does not have are drawn with another installed font instead of empty boxes. Emoji are drawn in

@@ -31,7 +31,7 @@ You don't change your code. Add these lines to the `Cargo.toml` of your workspac
 
 ```toml
 [patch.crates-io]
-sctk-adwaita = { git = "https://github.com/thirawat27/nexframe", tag = "v0.1.2" }
+sctk-adwaita = { git = "https://github.com/thirawat27/nexframe", tag = "v0.1.3" }
 ```
 
 Cargo then builds a forwarding shim, [`shim/sctk-adwaita`](shim/sctk-adwaita), wherever winit
