@@ -790,3 +790,63 @@ fn get_margin_h_lp(state: &WindowState) -> f32 {
         VISIBLE_BORDER_SIZE as f32
     }
 }
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+
+    use super::*;
+
+    /// Draw a header bar with a solid red block for a title, and return the columns the
+    /// title is visible in.
+    fn title_columns(width: u32, title_width: u32, scale: u32) -> Option<(u32, u32)> {
+        let mut title = Pixmap::new(title_width, 10).unwrap();
+        let red = Color::from_rgba8(255, 0, 0, 255);
+        title.fill(red);
+        let mut buttons = Buttons::new(None);
+        buttons.arrange(width, 0.);
+        let mut pixmap = Pixmap::new(width * scale, HEADER_SIZE * scale).unwrap();
+        draw_headerbar(
+            &mut pixmap.as_mut(),
+            Some(&title),
+            scale as f32,
+            true,
+            &(WindowState::MAXIMIZED | WindowState::ACTIVATED),
+            &ColorTheme::light(),
+            &buttons,
+            Location::None,
+        );
+        let y = pixmap.height() / 2;
+        let red = red.premultiply().to_color_u8();
+        let mut columns = (0..pixmap.width()).filter(|&x| pixmap.pixel(x, y) == Some(red));
+        let first = columns.next()?;
+        Some((first, columns.next_back().unwrap_or(first)))
+    }
+
+    #[test]
+    fn short_title_is_centred() {
+        for scale in 1..=2 {
+            let (first, last) = title_columns(600, 100, scale).unwrap();
+            assert_eq!(first, 600 * scale / 2 - 50);
+            assert_eq!(last, 600 * scale / 2 + 49);
+        }
+    }
+
+    #[test]
+    fn long_title_stops_before_the_buttons() {
+        let mut buttons = Buttons::new(None);
+        buttons.arrange(600, 0.);
+        let buttons_start = buttons.right_buttons_start_x().unwrap() as u32;
+        for scale in 1..=2 {
+            let (_, last) = title_columns(600, 5000, scale).unwrap();
+            assert!(last < buttons_start * scale);
+        }
+    }
+
+    #[test]
+    fn header_narrower_than_its_buttons_has_no_title() {
+        for width in [1, 20, 60, 110] {
+            assert_eq!(title_columns(width, 100, 1), None);
+        }
+    }
+}

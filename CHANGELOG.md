@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.3 - unreleased
+
+- Titles in Thai, Chinese, Japanese, Korean, Arabic, Hebrew and other scripts the title font
+  does not have are drawn with another installed font instead of empty boxes. Emoji are drawn in
+  the title's colour if a font has them as outlines.
+- The title is shaped with harfrust and ordered with unicode-bidi: Thai vowels and tone marks
+  stack, Arabic letters join, and right-to-left text runs the right way. Latin text gets the
+  kerning of its font.
+- A title font in the second or a later place of a font collection (`.ttc`) is used; it was
+  always the first.
+- From sctk-adwaita 0.11: spaces in the desktop's button layout are ignored, and the shadow
+  code no longer panics if it cannot allocate.
+
 ## 0.1.2
 
 - One line in `[patch.crates-io]` puts nexframe under winit 0.30 (and egui/eframe, bevy):

@@ -19,13 +19,29 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: sudo apt-get update && sudo apt-get install -y libwayland-dev libxkbcommon-dev pkg-config
+      - run: sudo apt-get update && sudo apt-get install -y libwayland-dev libxkbcommon-dev pkg-config fontconfig fonts-thai-tlwg
       - run: rustup toolchain install stable --component clippy && rustup default stable
-      - run: cargo test
+      # the ignored tests need the fonts installed above
+      - run: cargo test -- --include-ignored
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test --no-default-features
       - name: Check the forwarding shim
         run: cargo check --manifest-path shim/sctk-adwaita/Cargo.toml
+
+  msrv:
+    name: Minimum Rust version
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y libwayland-dev libxkbcommon-dev pkg-config
+      - name: Check with the rust-version of Cargo.toml
+        run: |
+          version=$(sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml)
+          rustup toolchain install "$version" --profile minimal
+          CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback cargo "+$version" check
 
   patch:
     # What the README tells users to do: patch sctk-adwaita under winit with the shim, then
