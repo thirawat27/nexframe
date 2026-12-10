@@ -4,6 +4,8 @@ use tiny_skia::{Color, Pixmap};
 mod config;
 #[cfg(feature = "title")]
 mod font_preference;
+#[cfg(feature = "title")]
+mod fonts;
 
 #[cfg(feature = "title")]
 mod skrifa_renderer;

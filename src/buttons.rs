@@ -143,8 +143,8 @@ impl Buttons {
     fn parse_button_layout(sides: Option<(String, String)>) -> Option<ButtonLayout> {
         let (left_side, right_side) = sides?;
 
-        let buttons_left = Buttons::parse_button_layout_side(left_side, Side::Left);
-        let buttons_right = Buttons::parse_button_layout_side(right_side, Side::Right);
+        let buttons_left = Buttons::parse_button_layout_side(&left_side, Side::Left);
+        let buttons_right = Buttons::parse_button_layout_side(&right_side, Side::Right);
 
         if buttons_left.is_empty() && buttons_right.is_empty() {
             warn!("No valid buttons found in configuration");
@@ -154,11 +154,16 @@ impl Buttons {
         Some((buttons_left, buttons_right))
     }
 
-    fn parse_button_layout_side(config: String, side: Side) -> Vec<Button> {
+    fn parse_button_layout_side(config: &str, side: Side) -> Vec<Button> {
+        // Ignore empty layouts
+        if config.trim().is_empty() {
+            return vec![];
+        }
+
         let mut buttons: Vec<Button> = vec![];
 
         for button in config.split(',').take(3) {
-            let button_kind = match button {
+            let button_kind = match button.trim() {
                 "close" => ButtonKind::Close,
                 "maximize" => ButtonKind::Maximize,
                 "minimize" => ButtonKind::Minimize,
@@ -167,7 +172,7 @@ impl Buttons {
                     continue;
                 }
                 _ => {
-                    warn!("Ignoring unknown button type: {button}");
+                    warn!("Ignoring unknown button type: {button:?}");
                     continue;
                 }
             };
@@ -377,4 +382,74 @@ pub enum ButtonKind {
 pub enum Side {
     Left,
     Right,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn kinds(buttons: &[Button]) -> Vec<ButtonKind> {
+        buttons.iter().map(|button| button.kind).collect()
+    }
+
+    fn layout(left: &str, right: &str) -> Buttons {
+        Buttons::new(Some((left.into(), right.into())))
+    }
+
+    #[test]
+    fn right_side_is_kept_from_the_edge_inwards() {
+        let buttons = layout("", "minimize,maximize,close");
+        assert!(buttons.buttons_left.is_empty());
+        assert_eq!(
+            kinds(&buttons.buttons_right),
+            [
+                ButtonKind::Close,
+                ButtonKind::Maximize,
+                ButtonKind::Minimize
+            ]
+        );
+    }
+
+    #[test]
+    fn spaces_and_unknown_names_are_ignored() {
+        let buttons = layout(" close , minimize\n", "appmenu,spacer");
+        assert_eq!(
+            kinds(&buttons.buttons_left),
+            [ButtonKind::Close, ButtonKind::Minimize]
+        );
+        assert!(buttons.buttons_right.is_empty());
+    }
+
+    #[test]
+    fn a_layout_without_buttons_is_the_default_one() {
+        for buttons in [layout("", " "), layout("appmenu", ""), Buttons::new(None)] {
+            assert!(buttons.buttons_left.is_empty());
+            assert_eq!(buttons.buttons_right.len(), 3);
+        }
+    }
+
+    #[test]
+    fn unsupported_buttons_are_removed_and_come_back() {
+        let mut buttons = layout("", "minimize,maximize,close");
+        buttons.update_wm_capabilities(WindowManagerCapabilities::empty());
+        assert_eq!(kinds(&buttons.buttons_right), [ButtonKind::Close]);
+        buttons.update_wm_capabilities(WindowManagerCapabilities::all());
+        assert_eq!(buttons.buttons_right.len(), 3);
+    }
+
+    #[test]
+    fn clicks_find_the_arranged_buttons() {
+        let mut buttons = layout("close", "minimize");
+        buttons.arrange(400, 1.);
+        let y = f64::from(BUTTON_MARGIN + BUTTON_SIZE / 2.);
+        for button in buttons.buttons_left.iter().chain(&buttons.buttons_right) {
+            assert_eq!(
+                buttons.find_button(f64::from(button.center_x()), y),
+                Location::Button(button.kind)
+            );
+        }
+        assert_eq!(buttons.find_button(200., y), Location::Head);
+        assert_eq!(buttons.left_buttons_end_x(), Some(30.));
+        assert_eq!(buttons.right_buttons_start_x(), Some(371.));
+    }
 }

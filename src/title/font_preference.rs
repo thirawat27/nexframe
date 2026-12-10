@@ -1,3 +1,5 @@
+use skrifa::Tag;
+
 #[derive(Debug)]
 pub(crate) struct FontPreference {
     pub name: String,
@@ -16,6 +18,15 @@ impl Default for FontPreference {
 }
 
 impl FontPreference {
+    /// The settings a variable font needs for this style.
+    pub fn variations(&self) -> &'static [(Tag, f32)] {
+        const BOLD: &[(Tag, f32)] = &[(Tag::new(b"wght"), 700.0)];
+        match self.style.as_deref() {
+            Some(style) if style.eq_ignore_ascii_case("bold") => BOLD,
+            _ => &[],
+        }
+    }
+
     /// Parse config string like `Cantarell 12`, `Cantarell Bold 11`, `Noto Serif CJK HK Bold 12`.
     pub fn from_name_style_size(conf: &str) -> Option<Self> {
         // assume last is size, 2nd last is style and the rest is name.

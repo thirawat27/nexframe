@@ -11,6 +11,9 @@ Changes from 0.10.1:
 
 - The title is drawn by the skrifa renderer of sctk-adwaita 0.12.0. The ab_glyph and
   crossfont renderers are gone, and with ab_glyph the unmaintained `ttf-parser`.
+- Characters the title font does not have are drawn with another installed font (found with
+  `fc-match`), and the text is shaped with harfrust, so titles in Thai, Arabic, Chinese and so
+  on are readable. sctk-adwaita 0.12 can do this with cosmic-text, which needs `ttf-parser`.
 - The feature that turns title text on is called `title`.
 - No `unsafe` code: the system font is read into memory instead of memory-mapped, so a
   font package update while a window is open cannot crash the program.
