@@ -5,7 +5,7 @@
 //!
 //! ```toml
 //! [patch.crates-io]
-//! sctk-adwaita = { git = "https://github.com/thirawat27/nexframe", tag = "v0.1.2" }
+//! sctk-adwaita = { git = "https://github.com/thirawat27/nexframe", tag = "v0.1.4" }
 //! ```
 #![cfg(all(unix, not(any(target_vendor = "apple", target_os = "android"))))]
 #![forbid(unsafe_code)]

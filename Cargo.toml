@@ -1,7 +1,7 @@
 # A community-maintained fork of sctk-adwaita 0.10.1; see README.md.
 [package]
 name = "nexframe"
-version = "0.1.3"
+version = "0.1.4"
 edition = "2021"
 license = "MIT"
 description = "Adwaita-like window frame for Smithay's client toolkit, drawing text with skrifa"

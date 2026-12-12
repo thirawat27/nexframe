@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.4
+
+- The buttons keep their place when the compositor changes what it supports
+  (`update_wm_capabilities`) without resizing the window; they were all drawn, and clicked, at
+  the left edge until the next resize. winit 0.30 does not call it.
+- A title font size with a fraction, such as `Cantarell Bold 10.5`, is read as a size; the
+  title was drawn with the wrong font at 10 points.
+
 ## 0.1.3
 
 - Titles in Thai, Chinese, Japanese, Korean, Arabic, Hebrew and other scripts the title font
