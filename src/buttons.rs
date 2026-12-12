@@ -15,6 +15,8 @@ pub(crate) struct Buttons {
     buttons_left: Vec<Button>,
     buttons_right: Vec<Button>,
     layout_config: Option<(String, String)>,
+    /// The width and margin of the last `arrange`, to place buttons that come back.
+    arrangement: Option<(u32, f32)>,
 }
 
 type ButtonLayout = (Vec<Button>, Vec<Button>);
@@ -27,6 +29,7 @@ impl Default for Buttons {
             buttons_left,
             buttons_right,
             layout_config: None,
+            arrangement: None,
         }
     }
 }
@@ -38,6 +41,7 @@ impl Buttons {
                 buttons_left,
                 buttons_right,
                 layout_config,
+                arrangement: None,
             },
             _ => Self::default(),
         }
@@ -45,6 +49,7 @@ impl Buttons {
 
     /// Rearrange the buttons with the new width.
     pub fn arrange(&mut self, width: u32, margin_h: f32) {
+        self.arrangement = Some((width, margin_h));
         let mut left_x = BUTTON_MARGIN + margin_h;
         let mut right_x = width as f32 - BUTTON_MARGIN;
 
@@ -102,6 +107,11 @@ impl Buttons {
 
         self.buttons_left = buttons_left.into_iter().filter(is_supported).collect();
         self.buttons_right = buttons_right.into_iter().filter(is_supported).collect();
+
+        // The new buttons start at offset 0; put them where the window has them.
+        if let Some((width, margin_h)) = self.arrangement {
+            self.arrange(width, margin_h);
+        }
     }
 
     pub fn right_buttons_start_x(&self) -> Option<f32> {
@@ -435,6 +445,23 @@ mod tests {
         assert_eq!(kinds(&buttons.buttons_right), [ButtonKind::Close]);
         buttons.update_wm_capabilities(WindowManagerCapabilities::all());
         assert_eq!(buttons.buttons_right.len(), 3);
+    }
+
+    /// The compositor can change what it supports at any time, without resizing the window.
+    #[test]
+    fn buttons_keep_their_place_when_capabilities_change() {
+        let mut buttons = layout("", "minimize,maximize,close");
+        buttons.arrange(400, 1.);
+        let start = buttons.right_buttons_start_x();
+        buttons.update_wm_capabilities(WindowManagerCapabilities::all());
+        assert_eq!(buttons.right_buttons_start_x(), start);
+        let y = f64::from(BUTTON_MARGIN + BUTTON_SIZE / 2.);
+        let close = &buttons.buttons_right[0];
+        assert_eq!(
+            buttons.find_button(f64::from(close.center_x()), y),
+            Location::Button(ButtonKind::Close)
+        );
+        assert!(close.x() > 300.);
     }
 
     #[test]

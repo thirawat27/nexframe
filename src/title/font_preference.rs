@@ -31,7 +31,7 @@ impl FontPreference {
     pub fn from_name_style_size(conf: &str) -> Option<Self> {
         // assume last is size, 2nd last is style and the rest is name.
         match conf.rsplit_once(' ') {
-            Some((head, tail)) if tail.chars().all(|c| c.is_numeric()) => {
+            Some((head, tail)) if is_size(tail) => {
                 let pt_size: f32 = tail.parse().unwrap_or(10.0);
                 match head.rsplit_once(' ') {
                     Some((name, style)) if !name.is_empty() => Some(Self {
@@ -62,6 +62,13 @@ impl FontPreference {
     }
 }
 
+/// Whether the last word of a font name is its size in points, such as `12` or `10.5`.
+fn is_size(word: &str) -> bool {
+    !word.is_empty()
+        && word.chars().all(|c| c.is_ascii_digit() || c == '.')
+        && word.parse::<f32>().is_ok_and(|size| size > 0.0)
+}
+
 #[test]
 fn pref_from_multi_name_variant_size() {
     let pref = FontPreference::from_name_style_size("Noto Serif CJK HK Bold 12").unwrap();
@@ -76,6 +83,20 @@ fn pref_from_name_variant_size() {
     assert_eq!(pref.name, "Cantarell");
     assert_eq!(pref.style, Some("Bold".into()));
     assert!((pref.pt_size - 12.0).abs() < f32::EPSILON);
+}
+
+/// GNOME Tweaks and `gsettings` accept sizes with a fraction.
+#[test]
+fn pref_from_name_style_fractional_size() {
+    let pref = FontPreference::from_name_style_size("Cantarell Bold 10.5").unwrap();
+    assert_eq!(pref.name, "Cantarell");
+    assert_eq!(pref.style, Some("Bold".into()));
+    assert!((pref.pt_size - 10.5).abs() < f32::EPSILON);
+
+    let pref = FontPreference::from_name_style_size("Cantarell 11.5").unwrap();
+    assert_eq!(pref.name, "Cantarell");
+    assert_eq!(pref.style, None);
+    assert!((pref.pt_size - 11.5).abs() < f32::EPSILON);
 }
 
 #[test]
