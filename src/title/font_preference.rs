@@ -22,44 +22,76 @@ impl FontPreference {
     pub fn variations(&self) -> &'static [(Tag, f32)] {
         const BOLD: &[(Tag, f32)] = &[(Tag::new(b"wght"), 700.0)];
         match self.style.as_deref() {
-            Some(style) if style.eq_ignore_ascii_case("bold") => BOLD,
+            Some(style)
+                if style
+                    .split(' ')
+                    .any(|word| word.eq_ignore_ascii_case("bold")) =>
+            {
+                BOLD
+            }
             _ => &[],
         }
     }
 
     /// Parse config string like `Cantarell 12`, `Cantarell Bold 11`, `Noto Serif CJK HK Bold 12`.
+    ///
+    /// This is Pango's format: the name, then any words for the style, then the size.
     pub fn from_name_style_size(conf: &str) -> Option<Self> {
-        // assume last is size, 2nd last is style and the rest is name.
-        match conf.rsplit_once(' ') {
-            Some((head, tail)) if is_size(tail) => {
-                let pt_size: f32 = tail.parse().unwrap_or(10.0);
-                match head.rsplit_once(' ') {
-                    Some((name, style)) if !name.is_empty() => Some(Self {
-                        name: name.into(),
-                        style: Some(style.into()),
-                        pt_size,
-                    }),
-                    None if !head.is_empty() => Some(Self {
-                        name: head.into(),
-                        style: None,
-                        pt_size,
-                    }),
-                    _ => None,
-                }
-            }
-            Some((head, tail)) if !head.is_empty() => Some(Self {
-                name: head.into(),
-                style: Some(tail.into()),
-                pt_size: 10.0,
-            }),
-            None if !conf.is_empty() => Some(Self {
-                name: conf.into(),
-                style: None,
-                pt_size: 10.0,
-            }),
-            _ => None,
+        let mut name: Vec<&str> = conf.split_whitespace().collect();
+        let mut pt_size = 10.0;
+        if name.len() > 1 && name.last().is_some_and(|word| is_size(word)) {
+            pt_size = name.pop()?.parse().ok()?;
         }
+        let mut style_start = name.len();
+        while style_start > 1 && is_style(name[style_start - 1]) {
+            style_start -= 1;
+        }
+        let style = name.split_off(style_start).join(" ");
+        // Pango ends a name with a comma if its last word could be taken for a style.
+        let name = name.join(" ").trim_end_matches(',').to_string();
+        (!name.is_empty()).then(|| Self {
+            name,
+            style: (!style.is_empty()).then_some(style),
+            pt_size,
+        })
     }
+}
+
+/// Whether a word of a font name is one of Pango's for a slant, weight or width. Any other word,
+/// such as the last one of `Noto Serif`, is part of the name.
+fn is_style(word: &str) -> bool {
+    const STYLES: &[&str] = &[
+        "normal",
+        "roman",
+        "oblique",
+        "italic",
+        "thin",
+        "ultralight",
+        "extralight",
+        "light",
+        "semilight",
+        "demilight",
+        "book",
+        "regular",
+        "medium",
+        "semibold",
+        "demibold",
+        "bold",
+        "ultrabold",
+        "extrabold",
+        "heavy",
+        "black",
+        "ultracondensed",
+        "extracondensed",
+        "condensed",
+        "semicondensed",
+        "semiexpanded",
+        "expanded",
+        "extraexpanded",
+        "ultraexpanded",
+    ];
+    let word = word.replace('-', "").to_ascii_lowercase();
+    STYLES.contains(&word.as_str())
 }
 
 /// Whether the last word of a font name is its size in points, such as `12` or `10.5`.
@@ -120,4 +152,32 @@ fn pref_from_multi_name_style() {
     assert_eq!(pref.name, "Foo Bar Baz");
     assert_eq!(pref.style, Some("Bold".into()));
     assert!((pref.pt_size - 10.0).abs() < f32::EPSILON);
+}
+
+/// The last word of these is part of the name, not a style.
+#[test]
+fn pref_from_name_without_style() {
+    for name in ["Noto Serif", "Ubuntu Sans", "Noto Sans Mono", "Arial Black"] {
+        let conf = match name {
+            // How Pango writes a name that ends like a style.
+            "Arial Black" => "Arial Black, 11".into(),
+            _ => format!("{name} 11"),
+        };
+        let pref = FontPreference::from_name_style_size(&conf).unwrap();
+        assert_eq!(pref.name, name);
+        assert_eq!(pref.style, None);
+        assert!((pref.pt_size - 11.0).abs() < f32::EPSILON);
+    }
+}
+
+#[test]
+fn pref_from_name_with_several_style_words() {
+    let pref = FontPreference::from_name_style_size("Noto Sans Bold Italic 12").unwrap();
+    assert_eq!(pref.name, "Noto Sans");
+    assert_eq!(pref.style, Some("Bold Italic".into()));
+    assert_eq!(pref.variations().len(), 1);
+
+    let pref = FontPreference::from_name_style_size("Cantarell Semi-Bold 12").unwrap();
+    assert_eq!(pref.name, "Cantarell");
+    assert_eq!(pref.style, Some("Semi-Bold".into()));
 }

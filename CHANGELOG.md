@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.5
+
+- The window menu opens at the pointer; it opened 43 points to the left of it. Still so in
+  sctk-adwaita.
+- A button does not stay highlighted when the pointer leaves the title bar from it.
+- A third quick click on the title bar no longer undoes the double click before it.
+- A title font whose name ends in a word that is not a style, such as `Noto Serif 11` or
+  `Ubuntu Sans 11`, is found; that word was taken for the style. `Bold Italic` and `Semi-Bold`
+  are understood too.
+- Names in the desktop's button layout that nexframe has no button for no longer push others
+  out: `appmenu,minimize,maximize,close` lost its close button. They are logged as debug
+  messages, not as warnings (sctk-adwaita #66, #72).
+- tiny-skia 0.12. `theme::Color` is its `Color`, so code that passes a colour made with tiny-skia
+  0.11 has to update too. winit does not.
+
 ## 0.1.4
 
 - The buttons keep their place when the compositor changes what it supports

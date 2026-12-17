@@ -502,7 +502,10 @@ where
                 &self.state,
                 &self.wm_capabilities,
             ),
-            FrameClick::Alternate => self.mouse.alternate_click(pressed, &self.wm_capabilities),
+            FrameClick::Alternate => {
+                self.mouse
+                    .alternate_click(pressed, &self.state, &self.wm_capabilities)
+            }
             _ => None,
         }
     }
@@ -541,7 +544,8 @@ where
     }
 
     fn click_point_left(&mut self) {
-        self.mouse.left()
+        // A button must not stay highlighted.
+        self.dirty |= self.mouse.left();
     }
 
     fn is_dirty(&self) -> bool {

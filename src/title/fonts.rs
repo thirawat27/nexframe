@@ -180,9 +180,10 @@ pub(crate) fn cantarell() -> LoadedFont {
 /// without linking to fontconfig.
 fn fc_match(pref: &FontPreference, c: Option<char>) -> Option<LoadedFont> {
     let mut pattern = pref.name.clone();
-    if let Some(style) = &pref.style {
+    // fontconfig knows the words by themselves and without hyphens.
+    for word in pref.style.iter().flat_map(|style| style.split(' ')) {
         pattern.push(':');
-        pattern.push_str(style);
+        pattern.push_str(&word.replace('-', ""));
     }
     if let Some(c) = c {
         // Titles are drawn from outlines in one colour.

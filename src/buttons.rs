@@ -1,4 +1,4 @@
-use log::{debug, warn};
+use log::debug;
 use smithay_client_toolkit::reexports::csd_frame::{WindowManagerCapabilities, WindowState};
 use tiny_skia::{FillRule, PathBuilder, PixmapMut, Rect, Stroke, Transform};
 
@@ -157,7 +157,7 @@ impl Buttons {
         let buttons_right = Buttons::parse_button_layout_side(&right_side, Side::Right);
 
         if buttons_left.is_empty() && buttons_right.is_empty() {
-            warn!("No valid buttons found in configuration");
+            debug!("No valid buttons found in configuration");
             return None;
         }
 
@@ -172,7 +172,7 @@ impl Buttons {
 
         let mut buttons: Vec<Button> = vec![];
 
-        for button in config.split(',').take(3) {
+        for button in config.split(',') {
             let button_kind = match button.trim() {
                 "close" => ButtonKind::Close,
                 "maximize" => ButtonKind::Maximize,
@@ -182,12 +182,14 @@ impl Buttons {
                     continue;
                 }
                 _ => {
-                    warn!("Ignoring unknown button type: {button:?}");
+                    debug!("Ignoring unknown button type: {button:?}");
                     continue;
                 }
             };
 
-            buttons.push(Button::new(button_kind));
+            if buttons.iter().all(|button| button.kind != button_kind) {
+                buttons.push(Button::new(button_kind));
+            }
         }
 
         // For the right side, we need to revert the order
@@ -428,6 +430,18 @@ mod tests {
             [ButtonKind::Close, ButtonKind::Minimize]
         );
         assert!(buttons.buttons_right.is_empty());
+    }
+
+    /// Pantheon and GNOME with an application menu have more than three names on a side.
+    #[test]
+    fn ignored_names_do_not_push_buttons_out() {
+        let buttons = layout("", "appmenu,icon,minimize,maximize,close");
+        assert_eq!(buttons.buttons_right.len(), 3);
+        let buttons = layout("close,close,minimize,close", "");
+        assert_eq!(
+            kinds(&buttons.buttons_left),
+            [ButtonKind::Close, ButtonKind::Minimize]
+        );
     }
 
     #[test]
